@@ -1,3 +1,6 @@
+// In production set VITE_API_URL (e.g. https://your-server.vercel.app/api). In dev it falls back to the Vite proxy.
+export const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
+
 export const session = {
   get: () => JSON.parse(localStorage.getItem("vault") || "null"),
   set: (s) => localStorage.setItem("vault", JSON.stringify(s)),
@@ -8,7 +11,7 @@ export async function api(path, opts = {}) {
   const s = session.get();
   const isForm = opts.body instanceof FormData;
   const headers = { ...(opts.body && !isForm ? { "Content-Type": "application/json" } : {}), ...(s ? { Authorization: `Bearer ${s.token}` } : {}) };
-  const res = await fetch(`/api${path}`, { ...opts, headers, body: opts.body && !isForm ? JSON.stringify(opts.body) : opts.body });
+  const res = await fetch(`${API_URL}${path}`, { ...opts, headers, body: opts.body && !isForm ? JSON.stringify(opts.body) : opts.body });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && s) { session.clear(); location.reload(); }
   if (!res.ok) throw new Error(data.error || "Something went wrong.");
